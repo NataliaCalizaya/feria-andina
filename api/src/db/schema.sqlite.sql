@@ -1,0 +1,52 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS contactos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT,
+  telefono TEXT,
+  direccion TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE TABLE IF NOT EXISTS cooperativas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL,
+  contacto_id INTEGER NOT NULL UNIQUE REFERENCES contactos(id) ON DELETE RESTRICT,
+  activa INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),
+  creado_en TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE TABLE IF NOT EXISTS clientes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL,
+  contacto_id INTEGER NOT NULL UNIQUE REFERENCES contactos(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS productos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  "cooperativaId" INTEGER NOT NULL REFERENCES cooperativas(id) ON DELETE RESTRICT,
+  nombre TEXT NOT NULL,
+  unidad_medida TEXT NOT NULL,
+  precio NUMERIC NOT NULL CHECK (precio >= 0),
+  stock INTEGER NOT NULL CHECK (stock >= 0),
+  activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+  creado_en TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE TABLE IF NOT EXISTS pedidos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  "cooperativaId" INTEGER NOT NULL REFERENCES cooperativas(id) ON DELETE RESTRICT,
+  cliente_id INTEGER NOT NULL REFERENCES clientes(id) ON DELETE RESTRICT,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'confirmado', 'cancelado', 'entregado')),
+  creado_en TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+);
+
+CREATE TABLE IF NOT EXISTS items_pedido (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  pedido_id INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+  producto_id INTEGER NOT NULL REFERENCES productos(id) ON DELETE RESTRICT,
+  cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+  precio_unitario NUMERIC NOT NULL CHECK (precio_unitario >= 0),
+  descuento NUMERIC NOT NULL DEFAULT 0 CHECK (descuento >= 0 AND descuento <= 1),
+  UNIQUE (pedido_id, producto_id)
+);

@@ -5,7 +5,7 @@ import type { ClienteDb } from "../../services/types/pedidos.types";
 
 interface ProductoMock {
   id: number;
-  cooperativa_id: number;
+  cooperativaId: number;
   nombre: string;
   unidad_medida: string;
   precio: number;
@@ -19,7 +19,7 @@ interface EstadoDbMock {
   productos: ProductoMock[];
   pedidos: Array<{
     id: number;
-    cooperativa_id: number;
+    cooperativaId: number;
     cliente_id: number;
     estado: string;
   }>;
@@ -53,7 +53,7 @@ function reiniciarEstadoDb(): void {
   estadoDb.productos = [
     {
       id: 10,
-      cooperativa_id: 1,
+      cooperativaId: 1,
       nombre: "Quinoa orgánica",
       unidad_medida: "kg",
       precio: 10.01,
@@ -62,7 +62,7 @@ function reiniciarEstadoDb(): void {
     },
     {
       id: 12,
-      cooperativa_id: 1,
+      cooperativaId: 1,
       nombre: "Miel de montaña",
       unidad_medida: "frasco",
       precio: 15.0,
@@ -131,7 +131,7 @@ vi.mock("../../config/db", () => ({
         if (sql.includes("INSERT INTO pedidos")) {
           const nuevoPedido = {
             id: estadoDb.pedidos.length + 1,
-            cooperativa_id: params[0] as number,
+            cooperativaId: params[0] as number,
             cliente_id: params[1] as number,
             estado: "pendiente",
             creado_en: "2026-11-28T02:20:00.000Z",
@@ -220,7 +220,7 @@ describe("POST /pedidos (integración HTTP)", () => {
   describe("Casos exitosos", () => {
     it("crea un pedido con un producto y stock suficiente", async () => {
       const { status, data } = await postPedidos({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [{ producto_id: 12, cantidad: 2 }],
       });
@@ -228,7 +228,7 @@ describe("POST /pedidos (integración HTTP)", () => {
       expect(status).toBe(201);
       expect(data).toMatchObject({
         id: 1,
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         estado: "pendiente",
         total: 30,
@@ -243,7 +243,7 @@ describe("POST /pedidos (integración HTTP)", () => {
 
     it("crea un pedido con varios productos, aplica descuento y actualiza stock", async () => {
       const { status, data } = await postPedidos({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [
           { producto_id: 10, cantidad: 3, descuento: 0.1 },
@@ -254,7 +254,7 @@ describe("POST /pedidos (integración HTTP)", () => {
       expect(status).toBe(201);
       expect(data).toMatchObject({
         id: 1,
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         estado: "pendiente",
         total: 57.03,
@@ -271,7 +271,7 @@ describe("POST /pedidos (integración HTTP)", () => {
   describe("Casos de error", () => {
     it("devuelve 400 cuando el body es incompleto o inválido", async () => {
       const { status, data } = await postPedidos({
-        cooperativa_id: "1",
+        cooperativaId: "1",
         items: [],
       });
 
@@ -285,7 +285,7 @@ describe("POST /pedidos (integración HTTP)", () => {
 
     it("devuelve 404 cuando la cooperativa no existe", async () => {
       const { status, data } = await postPedidos({
-        cooperativa_id: 999,
+        cooperativaId: 999,
         cliente_id: 4,
         items: [{ producto_id: 10, cantidad: 1 }],
       });
@@ -299,7 +299,7 @@ describe("POST /pedidos (integración HTTP)", () => {
 
     it("devuelve 404 cuando el producto no existe", async () => {
       const { status, data } = await postPedidos({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [{ producto_id: 999, cantidad: 1 }],
       });
@@ -313,7 +313,7 @@ describe("POST /pedidos (integración HTTP)", () => {
 
     it("devuelve 422 cuando la cantidad es cero o negativa", async () => {
       const respuestaCero = await postPedidos({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [{ producto_id: 10, cantidad: 0 }],
       });
@@ -324,7 +324,7 @@ describe("POST /pedidos (integración HTTP)", () => {
       );
 
       const respuestaNegativa = await postPedidos({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [{ producto_id: 10, cantidad: -2 }],
       });
@@ -340,7 +340,7 @@ describe("POST /pedidos (integración HTTP)", () => {
 
     it("devuelve 409 Conflict cuando el stock es insuficiente y no descuenta stock", async () => {
       const { status, data } = await postPedidos({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [
           { producto_id: 12, cantidad: 2 },
@@ -360,7 +360,7 @@ describe("POST /pedidos (integración HTTP)", () => {
 
     it("devuelve 422 cuando hay productos duplicados en el mismo pedido", async () => {
       const { status, data } = await postPedidos({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [
           { producto_id: 10, cantidad: 1 },
@@ -381,7 +381,7 @@ describe("POST /pedidos (integración HTTP)", () => {
         .mockImplementation(() => {});
 
       const { status, data } = await postPedidos({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [{ producto_id: 10, cantidad: 3 }],
       });

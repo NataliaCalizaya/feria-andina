@@ -39,7 +39,7 @@ Todas las respuestas `4xx` y `5xx` devuelven la misma estructura JSON:
 
 | Operación | Método y Ruta | Parámetros URL | Body requerido | Respuesta exitosa | Errores principales |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Crear pedido | `POST /pedidos` | — | `cooperativa_id`, `cliente_id`, `items[]` | `201 Created` | `400`, `404`, `409`, `422`, `500` |
+| Crear pedido | `POST /pedidos` | — | `cooperativaId`, `cliente_id`, `items[]` | `201 Created` | `400`, `404`, `409`, `422`, `500` |
 | Consultar pedido | `GET /pedidos/:id` | `id` (entero > 0) | — | `200 OK` | `400`, `404`, `500` |
 | Cambiar estado | `PATCH /pedidos/:id/estado` | `id` (entero > 0) | `estado` | `200 OK` | `400`, `404`, `409`, `422`, `500` |
 
@@ -53,14 +53,14 @@ Todas las respuestas `4xx` y `5xx` devuelven la misma estructura JSON:
 | :--- | :--- |
 | **Método HTTP y ruta** | `POST /pedidos` |
 | **Parámetros de URL** | Ninguno. |
-| **Campos obligatorios (Body)** | `cooperativa_id` (`number`, entero > 0), `cliente_id` (`number`, entero > 0), `items` (`array` no vacío de objetos con `producto_id` entero > 0 y `cantidad` entero > 0). |
+| **Campos obligatorios (Body)** | `cooperativaId` (`number`, entero > 0), `cliente_id` (`number`, entero > 0), `items` (`array` no vacío de objetos con `producto_id` entero > 0 y `cantidad` entero > 0). |
 | **Campos opcionales (Body)** | `items[].descuento` (`number`, decimal entre `0` y `1`; por defecto `0`). |
 | **Respuesta exitosa** | `201 Created` — Devuelve el pedido creado con `estado: "pendiente"`, sus `items` (con `precio_unitario` tomado del producto y `descuento`) y `total` calculado a 2 decimales. |
 | **Posibles errores** | `400 Bad Request` (JSON malformado o tipos inválidos), `404 Not Found` (cooperativa, cliente o algún producto inexistente), `409 Conflict` (stock insuficiente, cooperativa inactiva, producto inactivo o producto de otra cooperativa), `422 Unprocessable Entity` (`items` vacío, `cantidad <= 0`, `descuento` fuera de `[0, 1]`, productos duplicados en `items`), `500 Internal Server Error`. |
 
 ### Reglas de negocio aplicables
 1. **Validación de entidades activas:** La cooperativa debe existir y tener `activa = true`. El cliente debe existir. Cada producto debe existir y tener `activo = true`.
-2. **Consistencia cooperativa–pedido–producto:** Todos los productos de `items` deben pertenecer a `cooperativa_id` (validado en la transacción de la API).
+2. **Consistencia cooperativa–pedido–producto:** Todos los productos de `items` deben pertenecer a `cooperativaId` (validado en la transacción de la API).
 3. **Control de stock y transaccionalidad:** Dentro de una transacción de PostgreSQL con bloqueo de filas (`SELECT ... FOR UPDATE` sobre `productos`), se verifica que `producto.stock >= item.cantidad`. No se permite solicitar más unidades que las disponibles. Si algún ítem no tiene stock suficiente, se revierte toda la operación y se responde `409 Conflict`.
 4. **Descuento de stock:** Al crearse el pedido, se descuenta `item.cantidad` del `stock` de cada producto.
 5. **Snapshot de precio y cálculo de total:** `items_pedido.precio_unitario` se toma desde `productos.precio` en el servidor (nunca se confía en un precio enviado por el cliente). `estado` se inicializa en `"pendiente"`. El `total` devuelto se calcula como $\sum (\text{precio\_unitario} \times \text{cantidad} \times (1 - \text{descuento}))$ redondeado a 2 decimales.
@@ -72,7 +72,7 @@ POST /pedidos
 Content-Type: application/json
 
 {
-  "cooperativa_id": 1,
+  "cooperativaId": 1,
   "cliente_id": 4,
   "items": [
     {
@@ -92,7 +92,7 @@ Content-Type: application/json
 ```json
 {
   "id": 25,
-  "cooperativa_id": 1,
+  "cooperativaId": 1,
   "cliente_id": 4,
   "estado": "pendiente",
   "creado_en": "2026-11-28T01:45:00.000Z",
@@ -251,7 +251,7 @@ Content-Type: application/json
 ```json
 {
   "id": 25,
-  "cooperativa_id": 1,
+  "cooperativaId": 1,
   "cliente_id": 4,
   "estado": "confirmado",
   "creado_en": "2026-11-28T01:45:00.000Z"

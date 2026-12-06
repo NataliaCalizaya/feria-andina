@@ -3,9 +3,10 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["web/**/*.ts", "api/**/*.ts"]
+  "include": ["web/**/*.ts", "web/**/*.tsx", "api/**/*.ts"]
 }

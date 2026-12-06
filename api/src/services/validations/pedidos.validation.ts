@@ -34,9 +34,9 @@ export function validarCrearPedido(body: unknown): CrearPedidoInput {
 
   const detallesFormato: DetalleError[] = [];
 
-  if (!esEnteroPositivo(body.cooperativa_id)) {
+  if (!esEnteroPositivo(body.cooperativaId)) {
     detallesFormato.push({
-      campo: "cooperativa_id",
+      campo: "cooperativaId",
       mensaje: "Debe ser un entero positivo.",
     });
   }
@@ -139,7 +139,7 @@ export function validarCrearPedido(body: unknown): CrearPedidoInput {
   }
 
   return {
-    cooperativa_id: body.cooperativa_id as number,
+    cooperativaId: body.cooperativaId as number,
     cliente_id: body.cliente_id as number,
     items: itemsValidados,
   };

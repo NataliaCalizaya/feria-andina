@@ -5,7 +5,7 @@ import { validarCrearPedido } from "../../services/validations/pedidos.validatio
 describe("validarCrearPedido", () => {
   it("valida un payload correcto y asigna descuento 0 por defecto", () => {
     const resultado = validarCrearPedido({
-      cooperativa_id: 1,
+      cooperativaId: 1,
       cliente_id: 4,
       items: [
         { producto_id: 10, cantidad: 3, descuento: 0.1 },
@@ -14,7 +14,7 @@ describe("validarCrearPedido", () => {
     });
 
     expect(resultado).toEqual({
-      cooperativa_id: 1,
+      cooperativaId: 1,
       cliente_id: 4,
       items: [
         { producto_id: 10, cantidad: 3, descuento: 0.1 },
@@ -26,14 +26,14 @@ describe("validarCrearPedido", () => {
   it("lanza 400 cuando faltan campos obligatorios o tienen tipo inválido", () => {
     expect(() =>
       validarCrearPedido({
-        cooperativa_id: "1",
+        cooperativaId: "1",
         cliente_id: 0,
         items: null,
       }),
     ).toThrow(AppError);
 
     try {
-      validarCrearPedido({ cooperativa_id: "1", cliente_id: 0, items: null });
+      validarCrearPedido({ cooperativaId: "1", cliente_id: 0, items: null });
     } catch (error) {
       expect(error).toBeInstanceOf(AppError);
       expect((error as AppError).statusCode).toBe(400);
@@ -44,7 +44,7 @@ describe("validarCrearPedido", () => {
   it("lanza 422 cuando items está vacío", () => {
     try {
       validarCrearPedido({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [],
       });
@@ -58,7 +58,7 @@ describe("validarCrearPedido", () => {
   it("lanza 422 cuando la cantidad es <= 0 o el descuento está fuera de [0, 1]", () => {
     try {
       validarCrearPedido({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [{ producto_id: 10, cantidad: 0, descuento: 1.5 }],
       });
@@ -74,7 +74,7 @@ describe("validarCrearPedido", () => {
   it("lanza 422 cuando se repiten productos en el mismo pedido", () => {
     try {
       validarCrearPedido({
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [
           { producto_id: 10, cantidad: 1 },

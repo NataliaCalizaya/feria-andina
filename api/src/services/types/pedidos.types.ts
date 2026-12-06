@@ -20,7 +20,7 @@ export interface ItemPedidoInput {
 
 /** Cuerpo validado para crear un pedido en POST /pedidos. */
 export interface CrearPedidoInput {
-  cooperativa_id: number;
+  cooperativaId: number;
   cliente_id: number;
   items: ItemPedidoInput[];
 }
@@ -40,7 +40,7 @@ export interface ItemPedidoCreado {
 /** Respuesta exitosa de POST /pedidos (HTTP 201). */
 export interface PedidoCreado {
   id: number;
-  cooperativa_id: number;
+  cooperativaId: number;
   cliente_id: number;
   estado: EstadoPedido;
   creado_en: string;

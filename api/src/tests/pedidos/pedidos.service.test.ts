@@ -8,7 +8,7 @@ import type {
 
 interface ProductoMock {
   id: number;
-  cooperativa_id: number;
+  cooperativaId: number;
   nombre: string;
   unidad_medida: string;
   precio: number;
@@ -20,7 +20,7 @@ interface EstadoDbMock {
   cooperativas: Array<{ id: number; activa: boolean }>;
   clientes: Array<{ id: number }>;
   productos: ProductoMock[];
-  pedidos: Array<{ id: number; cooperativa_id: number; cliente_id: number; estado: string }>;
+  pedidos: Array<{ id: number; cooperativaId: number; cliente_id: number; estado: string }>;
   itemsPedido: Array<{
     id: number;
     pedido_id: number;
@@ -43,7 +43,7 @@ function crearDbMock(inicial?: Partial<EstadoDbMock>): {
     productos: inicial?.productos ?? [
       {
         id: 10,
-        cooperativa_id: 1,
+        cooperativaId: 1,
         nombre: "Quinoa orgánica",
         unidad_medida: "kg",
         precio: 10.01,
@@ -52,7 +52,7 @@ function crearDbMock(inicial?: Partial<EstadoDbMock>): {
       },
       {
         id: 12,
-        cooperativa_id: 1,
+        cooperativaId: 1,
         nombre: "Miel de montaña",
         unidad_medida: "frasco",
         precio: 15.0,
@@ -102,7 +102,7 @@ function crearDbMock(inicial?: Partial<EstadoDbMock>): {
       if (sql.includes("INSERT INTO pedidos")) {
         const nuevo = {
           id: estado.pedidos.length + 1,
-          cooperativa_id: params[0] as number,
+          cooperativaId: params[0] as number,
           cliente_id: params[1] as number,
           estado: "pendiente",
           creado_en: "2026-11-28T02:15:00.000Z",
@@ -152,7 +152,7 @@ describe("crearPedido", () => {
 
     const resultado = await crearPedido(
       {
-        cooperativa_id: 1,
+        cooperativaId: 1,
         cliente_id: 4,
         items: [
           { producto_id: 10, cantidad: 3, descuento: 0.1 },
@@ -176,7 +176,7 @@ describe("crearPedido", () => {
     try {
       await crearPedido(
         {
-          cooperativa_id: 99,
+          cooperativaId: 99,
           cliente_id: 4,
           items: [{ producto_id: 10, cantidad: 1, descuento: 0 }],
         },
@@ -197,7 +197,7 @@ describe("crearPedido", () => {
     try {
       await crearPedido(
         {
-          cooperativa_id: 1,
+          cooperativaId: 1,
           cliente_id: 4,
           items: [{ producto_id: 999, cantidad: 1, descuento: 0 }],
         },
@@ -217,7 +217,7 @@ describe("crearPedido", () => {
       productos: [
         {
           id: 10,
-          cooperativa_id: 2,
+          cooperativaId: 2,
           nombre: "Quinoa orgánica",
           unidad_medida: "kg",
           precio: 10.01,
@@ -230,7 +230,7 @@ describe("crearPedido", () => {
     try {
       await crearPedido(
         {
-          cooperativa_id: 1,
+          cooperativaId: 1,
           cliente_id: 4,
           items: [{ producto_id: 10, cantidad: 1, descuento: 0 }],
         },
@@ -251,7 +251,7 @@ describe("crearPedido", () => {
     try {
       await crearPedido(
         {
-          cooperativa_id: 1,
+          cooperativaId: 1,
           cliente_id: 4,
           items: [
             { producto_id: 12, cantidad: 2, descuento: 0 },

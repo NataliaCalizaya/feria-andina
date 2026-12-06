@@ -21,7 +21,7 @@ interface ClienteFila extends Record<string, unknown> {
 
 interface ProductoFila extends Record<string, unknown> {
   id: number;
-  cooperativa_id: number;
+  cooperativaId: number;
   nombre: string;
   unidad_medida: string;
   precio: string | number;
@@ -31,7 +31,7 @@ interface ProductoFila extends Record<string, unknown> {
 
 interface PedidoFila extends Record<string, unknown> {
   id: number;
-  cooperativa_id: number;
+  cooperativaId: number;
   cliente_id: number;
   estado: EstadoPedido;
   creado_en: Date | string;
@@ -95,7 +95,7 @@ async function bloquearYValidarProductos(
 ): Promise<Map<number, ProductoFila>> {
   const productoIds = input.items.map((item) => item.producto_id);
   const resultado = await cliente.query<ProductoFila>(
-    `SELECT id, cooperativa_id, nombre, unidad_medida, precio, stock, activo
+    `SELECT id, "cooperativaId", nombre, unidad_medida, precio, stock, activo
      FROM productos
      WHERE id = ANY($1)
      FOR UPDATE`,
@@ -128,11 +128,11 @@ async function bloquearYValidarProductos(
       );
     }
 
-    if (producto.cooperativa_id !== input.cooperativa_id) {
+    if (producto.cooperativaId !== input.cooperativaId) {
       throw new AppError(
         409,
         "PRODUCTO_OTRA_COOPERATIVA",
-        `El producto ${item.producto_id} no pertenece a la cooperativa ${input.cooperativa_id}.`,
+        `El producto ${item.producto_id} no pertenece a la cooperativa ${input.cooperativaId}.`,
       );
     }
 
@@ -166,7 +166,7 @@ export async function crearPedido(
   ejecutarTx: EjecutorTransaccion = ejecutarEnTransaccion,
 ): Promise<PedidoCreado> {
   return ejecutarTx(async (cliente) => {
-    await verificarCooperativaActiva(cliente, input.cooperativa_id);
+    await verificarCooperativaActiva(cliente, input.cooperativaId);
     await verificarClienteExistente(cliente, input.cliente_id);
 
     const productosPorId = await bloquearYValidarProductos(cliente, input);
@@ -179,10 +179,10 @@ export async function crearPedido(
     }
 
     const pedidoResult = await cliente.query<PedidoFila>(
-      `INSERT INTO pedidos (cooperativa_id, cliente_id, estado)
+      `INSERT INTO pedidos ("cooperativaId", cliente_id, estado)
        VALUES ($1, $2, 'pendiente')
-       RETURNING id, cooperativa_id, cliente_id, estado, creado_en`,
-      [input.cooperativa_id, input.cliente_id],
+       RETURNING id, "cooperativaId", cliente_id, estado, creado_en`,
+      [input.cooperativaId, input.cliente_id],
     );
 
     const pedido = pedidoResult.rows[0];
@@ -228,7 +228,7 @@ export async function crearPedido(
 
     return {
       id: pedido.id,
-      cooperativa_id: pedido.cooperativa_id,
+      cooperativaId: pedido.cooperativaId,
       cliente_id: pedido.cliente_id,
       estado: pedido.estado,
       creado_en: creadoEnIso,

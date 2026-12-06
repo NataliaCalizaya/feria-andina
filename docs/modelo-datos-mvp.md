@@ -66,7 +66,7 @@ Catálogo de productos publicados por cada cooperativa, con precio, unidad de me
 | Campo | Tipo de dato (PostgreSQL) | Obligatorio | Clave / Restricción | Descripción |
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | `SERIAL` | Sí | `PRIMARY KEY` | Identificador único del producto. |
-| `cooperativa_id` | `INTEGER` | Sí | `FOREIGN KEY` -> `cooperativas(id)` | Cooperativa propietaria del producto. |
+| `cooperativaId` | `INTEGER` | Sí | `FOREIGN KEY` -> `cooperativas(id)` | Cooperativa propietaria del producto. |
 | `nombre` | `VARCHAR(150)` | Sí | `NOT NULL` | Nombre del producto. |
 | `unidad_medida` | `VARCHAR(50)` | Sí | `NOT NULL` | Unidad de comercialización (ej. `'kg'`, `'unidad'`, `'litro'`). |
 | `precio` | `NUMERIC(12, 2)` | Sí | `NOT NULL`, `CHECK (precio >= 0)` | Precio unitario vigente del producto. |
@@ -86,7 +86,7 @@ Cabecera de cada pedido realizado por un cliente a una cooperativa. El total se 
 | Campo | Tipo de dato (PostgreSQL) | Obligatorio | Clave / Restricción | Descripción |
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | `SERIAL` | Sí | `PRIMARY KEY` | Identificador único del pedido. |
-| `cooperativa_id` | `INTEGER` | Sí | `FOREIGN KEY` -> `cooperativas(id)` | Cooperativa a la que corresponde el pedido. |
+| `cooperativaId` | `INTEGER` | Sí | `FOREIGN KEY` -> `cooperativas(id)` | Cooperativa a la que corresponde el pedido. |
 | `cliente_id` | `INTEGER` | Sí | `FOREIGN KEY` -> `clientes(id)` | Cliente que realiza el pedido. |
 | `estado` | `VARCHAR(30)` | Sí | `NOT NULL DEFAULT 'pendiente'`, `CHECK (estado IN ('pendiente', 'confirmado', 'cancelado', 'entregado'))` | Estado actual del pedido. |
 | `creado_en` | `TIMESTAMPTZ` | Sí | `NOT NULL DEFAULT NOW()` | Fecha y hora de creación del pedido. |
@@ -152,7 +152,7 @@ erDiagram
 
     PRODUCTOS {
         serial id PK
-        integer cooperativa_id FK
+        integer cooperativaId FK
         varchar nombre
         varchar unidad_medida
         numeric precio
@@ -163,7 +163,7 @@ erDiagram
 
     PEDIDOS {
         serial id PK
-        integer cooperativa_id FK
+        integer cooperativaId FK
         integer cliente_id FK
         varchar estado
         timestamptz creado_en
@@ -189,8 +189,8 @@ erDiagram
 2. **Integridad referencial (Claves foráneas):**
    - `cooperativas.contacto_id` -> `contactos(id)` (`ON DELETE RESTRICT`).
    - `clientes.contacto_id` -> `contactos(id)` (`ON DELETE RESTRICT`).
-   - `productos.cooperativa_id` -> `cooperativas(id)` (`ON DELETE RESTRICT`).
-   - `pedidos.cooperativa_id` -> `cooperativas(id)` (`ON DELETE RESTRICT`).
+   - `productos.cooperativaId` -> `cooperativas(id)` (`ON DELETE RESTRICT`).
+   - `pedidos.cooperativaId` -> `cooperativas(id)` (`ON DELETE RESTRICT`).
    - `pedidos.cliente_id` -> `clientes(id)` (`ON DELETE RESTRICT`).
    - `items_pedido.pedido_id` -> `pedidos(id)` (`ON DELETE CASCADE`).
    - `items_pedido.producto_id` -> `productos(id)` (`ON DELETE RESTRICT`).
@@ -208,7 +208,7 @@ erDiagram
    - `UNIQUE (contacto_id)` en `cooperativas` y `clientes` para garantizar que cada registro de contacto pertenezca a una sola entidad.
 
 5. **Consistencia cooperativa–pedido–producto:**
-   - Todos los productos en `items_pedido` deben pertenecer a la misma `cooperativa_id` que figura en `pedidos.cooperativa_id`. Se valida únicamente en la lógica transaccional de la API al crear el pedido.
+   - Todos los productos en `items_pedido` deben pertenecer a la misma `cooperativaId` que figura en `pedidos.cooperativaId`. Se valida únicamente en la lógica transaccional de la API al crear el pedido.
 
 ---
 
