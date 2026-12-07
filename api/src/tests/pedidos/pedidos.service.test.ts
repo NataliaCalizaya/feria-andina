@@ -279,4 +279,196 @@ describe("crearPedido", () => {
       expect(estado.productos[1].stock).toBe(10);
     }
   });
+
+  it("acepta la cantidad exacta al stock disponible y deja el stock en cero", async () => {
+    const { estado, ejecutarTx } = crearDbMock();
+
+    const resultado = await crearPedido(
+      {
+        cooperativaId: 1,
+        cliente_id: 4,
+        items: [{ producto_id: 10, cantidad: 5, descuento: 0 }],
+      },
+      ejecutarTx,
+    );
+
+    expect(estado.confirmado).toBe(true);
+    expect(resultado.total).toBe(50.05);
+    expect(estado.productos[0].stock).toBe(0);
+  });
+
+  it("rechaza con 409 cuando la cantidad supera el stock por una unidad", async () => {
+    const { estado, ejecutarTx } = crearDbMock();
+
+    try {
+      await crearPedido(
+        {
+          cooperativaId: 1,
+          cliente_id: 4,
+          items: [{ producto_id: 10, cantidad: 6, descuento: 0 }],
+        },
+        ejecutarTx,
+      );
+      expect.unreachable("Debía lanzar AppError");
+    } catch (error) {
+      expect(error).toBeInstanceOf(AppError);
+      const appError = error as AppError;
+      expect(appError.statusCode).toBe(409);
+      expect(appError.codigo).toBe("STOCK_INSUFICIENTE");
+      expect(appError.detalles).toEqual([
+        {
+          campo: "items[0].cantidad",
+          mensaje: "Producto 10: solicitado 6, disponible 5.",
+        },
+      ]);
+      expect(estado.revertido).toBe(true);
+      expect(estado.productos[0].stock).toBe(5);
+    }
+  });
+
+  it("rechaza con 409 un producto sin stock", async () => {
+    const { ejecutarTx } = crearDbMock({
+      productos: [
+        {
+          id: 15,
+          cooperativaId: 1,
+          nombre: "Papa andina morada",
+          unidad_medida: "kg",
+          precio: 8.5,
+          stock: 0,
+          activo: true,
+        },
+      ],
+    });
+
+    await expect(
+      crearPedido(
+        {
+          cooperativaId: 1,
+          cliente_id: 4,
+          items: [{ producto_id: 15, cantidad: 1, descuento: 0 }],
+        },
+        ejecutarTx,
+      ),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      codigo: "STOCK_INSUFICIENTE",
+    });
+  });
+
+  it("acumula un detalle por cada ítem con stock insuficiente", async () => {
+    const { ejecutarTx } = crearDbMock();
+
+    try {
+      await crearPedido(
+        {
+          cooperativaId: 1,
+          cliente_id: 4,
+          items: [
+            { producto_id: 10, cantidad: 6, descuento: 0 },
+            { producto_id: 12, cantidad: 11, descuento: 0 },
+          ],
+        },
+        ejecutarTx,
+      );
+      expect.unreachable("Debía lanzar AppError");
+    } catch (error) {
+      expect(error).toBeInstanceOf(AppError);
+      expect((error as AppError).detalles).toEqual([
+        {
+          campo: "items[0].cantidad",
+          mensaje: "Producto 10: solicitado 6, disponible 5.",
+        },
+        {
+          campo: "items[1].cantidad",
+          mensaje: "Producto 12: solicitado 11, disponible 10.",
+        },
+      ]);
+    }
+  });
+
+  it("rechaza con 409 un producto inactivo", async () => {
+    const { ejecutarTx } = crearDbMock({
+      productos: [
+        {
+          id: 10,
+          cooperativaId: 1,
+          nombre: "Quinoa orgánica",
+          unidad_medida: "kg",
+          precio: 10.01,
+          stock: 5,
+          activo: false,
+        },
+      ],
+    });
+
+    await expect(
+      crearPedido(
+        {
+          cooperativaId: 1,
+          cliente_id: 4,
+          items: [{ producto_id: 10, cantidad: 1, descuento: 0 }],
+        },
+        ejecutarTx,
+      ),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      codigo: "PRODUCTO_INACTIVO",
+    });
+  });
+
+  it("rechaza con 409 una cooperativa inactiva", async () => {
+    const { ejecutarTx } = crearDbMock({
+      cooperativas: [{ id: 1, activa: false }],
+    });
+
+    await expect(
+      crearPedido(
+        {
+          cooperativaId: 1,
+          cliente_id: 4,
+          items: [{ producto_id: 10, cantidad: 1, descuento: 0 }],
+        },
+        ejecutarTx,
+      ),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      codigo: "COOPERATIVA_INACTIVA",
+    });
+  });
+
+  it("rechaza con 404 un cliente inexistente", async () => {
+    const { ejecutarTx } = crearDbMock({ clientes: [] });
+
+    await expect(
+      crearPedido(
+        {
+          cooperativaId: 1,
+          cliente_id: 999,
+          items: [{ producto_id: 10, cantidad: 1, descuento: 0 }],
+        },
+        ejecutarTx,
+      ),
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      codigo: "CLIENTE_NO_ENCONTRADO",
+    });
+  });
+
+  it("aplica el descuento límite de 100% y deja el total en cero", async () => {
+    const { estado, ejecutarTx } = crearDbMock();
+
+    const resultado = await crearPedido(
+      {
+        cooperativaId: 1,
+        cliente_id: 4,
+        items: [{ producto_id: 10, cantidad: 2, descuento: 1 }],
+      },
+      ejecutarTx,
+    );
+
+    expect(resultado.items[0].subtotal).toBe(0);
+    expect(resultado.total).toBe(0);
+    expect(estado.productos[0].stock).toBe(3);
+  });
 });
