@@ -90,10 +90,15 @@ async function verificarClienteExistente(
   }
 }
 
+interface ItemValidado {
+  item: ItemPedidoInput;
+  producto: ProductoFila;
+}
+
 async function bloquearYValidarProductos(
   cliente: ClienteDb,
   input: CrearPedidoInput,
-): Promise<Map<number, ProductoFila>> {
+): Promise<ItemValidado[]> {
   const productoIds = input.items.map((item) => item.producto_id);
   const resultado = await cliente.query<ProductoFila>(
     `SELECT id, "cooperativaId", nombre, unidad_medida, precio, stock, activo
@@ -109,8 +114,9 @@ async function bloquearYValidarProductos(
   }
 
   const erroresStock: DetalleError[] = [];
+  const itemsValidados: ItemValidado[] = [];
 
-  input.items.forEach((item, indice) => {
+  for (const [indice, item] of input.items.entries()) {
     const producto = productosPorId.get(item.producto_id);
 
     if (!producto) {
@@ -144,7 +150,9 @@ async function bloquearYValidarProductos(
         mensaje: `Producto ${item.producto_id}: solicitado ${item.cantidad}, disponible ${stockDisponible}.`,
       });
     }
-  });
+
+    itemsValidados.push({ item, producto });
+  }
 
   if (erroresStock.length > 0) {
     throw new AppError(
@@ -155,7 +163,7 @@ async function bloquearYValidarProductos(
     );
   }
 
-  return productosPorId;
+  return itemsValidados;
 }
 
 /** Descuenta del stock cada ítem ya validado dentro de la transacción. */
@@ -195,14 +203,12 @@ interface ItemsInsertados {
 async function insertarItems(
   cliente: ClienteDb,
   pedidoId: number,
-  items: readonly ItemPedidoInput[],
-  productosPorId: Map<number, ProductoFila>,
+  itemsValidados: readonly ItemValidado[],
 ): Promise<ItemsInsertados> {
   const itemsCreados: ItemPedidoCreado[] = [];
   let totalSinRedondear = 0;
 
-  for (const item of items) {
-    const producto = productosPorId.get(item.producto_id)!;
+  for (const { item, producto } of itemsValidados) {
     const precioUnitario = Number(producto.precio);
 
     const itemResult = await cliente.query<ItemInsertadoFila>(
@@ -248,15 +254,14 @@ export async function crearPedido(
     await verificarCooperativaActiva(cliente, input.cooperativaId);
     await verificarClienteExistente(cliente, input.cliente_id);
 
-    const productosPorId = await bloquearYValidarProductos(cliente, input);
+    const itemsValidados = await bloquearYValidarProductos(cliente, input);
 
     await descontarStock(cliente, input.items);
     const pedido = await insertarPedido(cliente, input);
     const { items, totalSinRedondear } = await insertarItems(
       cliente,
       pedido.id,
-      input.items,
-      productosPorId,
+      itemsValidados,
     );
 
     const creadoEnIso =
