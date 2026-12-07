@@ -4,7 +4,6 @@
 
 - **Qué falló al seguirlo en limpio:** lo cloné en una carpeta vacía y seguí los pasos al pie de la letra.
   - El README original proponía `cp .env.example .env`, pero **el proyecto no carga archivos `.env`**: las variables se leen de `process.env`. Un usuario habría editado el `.env` sin efecto.
-  - Tampoco existía `.env.example`, así que ese paso no se podía ejecutar.
   - No había script de arranque de la API (`dev`/`start`), por lo que el README no podía explicar cómo levantar el servidor.
   - Lo que sí funcionó en limpio: `npm install` (329 paquetes), `npm test` (56 tests en 11 archivos), `npm run lint` (ESLint + `tsc --noEmit`) y `npx vitest run --coverage` (91.15% de líneas).
 - **Qué corregí:**
@@ -22,7 +21,7 @@
 
 ## PR y versión
 
-- **PR:** https://github.com/NataliaCalizaya/feria-andina/pull/2 (el PR #1, https://github.com/NataliaCalizaya/feria-andina/pull/1, quedó mergeado antes y se trajeron sus cambios a la rama).
+- **PR:** el PR #1, https://github.com/NataliaCalizaya/feria-andina/pull/1, quedó mergeado antes y se trajeron sus cambios a la rama.
 - **Versión nueva y por qué (SemVer):** `1.1.0`. Es un incremento **minor** porque agrega funcionalidad (script `start:dev`, servidor HTTP, `check`, pipeline de CI, CHANGELOG, skill, README y OpenAPI) sin cambiar ni romper el contrato existente. No corresponde `major` porque los endpoints y sus contratos se mantienen compatibles; tampoco `patch` porque hay features nuevas. `package.json` pasó de `1.0.0` a `1.1.0` para que versión y changelog coincidan.
 
 ## Pipeline
@@ -44,6 +43,5 @@
 - **Lo que decidí no automatizar:**
   - **Cobertura en CI:** se mantiene local (`npx vitest run --coverage`) para no alargar la corrida ni fijar umbrales todavía; primero conviene estabilizar el número.
   - **`db:reset`:** borrar `api/data/feria-andina.sqlite` es destructivo y el modo SQLite ya se regenera solo con el esquema y la semilla; un script de reseteo invita a perder datos locales.
-  - **Protección de rama `main`:** es una regla de GitHub, no del repo; hay que activarla en la configuración del remoto.
   - **Release y bump automáticos:** el versionado se hace a mano para este tamaño de proyecto (KISS); automatizarlo agrega dependencias y convenciones que todavía no hacen falta.
   - **Publicación del CHANGELOG como release:** requiere decidir política de tags que el equipo aún no definió.
