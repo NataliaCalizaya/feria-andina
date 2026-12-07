@@ -7,6 +7,7 @@ import type {
   EjecutorTransaccion,
   EstadoPedido,
   ItemPedidoCreado,
+  ItemPedidoInput,
   PedidoCreado,
 } from "./types/pedidos.types";
 
@@ -157,6 +158,84 @@ async function bloquearYValidarProductos(
   return productosPorId;
 }
 
+/** Descuenta del stock cada ítem ya validado dentro de la transacción. */
+async function descontarStock(
+  cliente: ClienteDb,
+  items: readonly ItemPedidoInput[],
+): Promise<void> {
+  for (const item of items) {
+    await cliente.query(
+      "UPDATE productos SET stock = stock - $1 WHERE id = $2",
+      [item.cantidad, item.producto_id],
+    );
+  }
+}
+
+/** Inserta la cabecera del pedido en estado pendiente y devuelve la fila creada. */
+async function insertarPedido(
+  cliente: ClienteDb,
+  input: CrearPedidoInput,
+): Promise<PedidoFila> {
+  const resultado = await cliente.query<PedidoFila>(
+    `INSERT INTO pedidos ("cooperativaId", cliente_id, estado)
+     VALUES ($1, $2, 'pendiente')
+     RETURNING id, "cooperativaId", cliente_id, estado, creado_en`,
+    [input.cooperativaId, input.cliente_id],
+  );
+
+  return resultado.rows[0];
+}
+
+interface ItemsInsertados {
+  items: ItemPedidoCreado[];
+  totalSinRedondear: number;
+}
+
+/** Inserta los ítems del pedido y calcula subtotales y total sin redondear. */
+async function insertarItems(
+  cliente: ClienteDb,
+  pedidoId: number,
+  items: readonly ItemPedidoInput[],
+  productosPorId: Map<number, ProductoFila>,
+): Promise<ItemsInsertados> {
+  const itemsCreados: ItemPedidoCreado[] = [];
+  let totalSinRedondear = 0;
+
+  for (const item of items) {
+    const producto = productosPorId.get(item.producto_id)!;
+    const precioUnitario = Number(producto.precio);
+
+    const itemResult = await cliente.query<ItemInsertadoFila>(
+      `INSERT INTO items_pedido (pedido_id, producto_id, cantidad, precio_unitario, descuento)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id`,
+      [
+        pedidoId,
+        item.producto_id,
+        item.cantidad,
+        precioUnitario,
+        item.descuento,
+      ],
+    );
+
+    const importeItem = precioUnitario * item.cantidad * (1 - item.descuento);
+    totalSinRedondear += importeItem;
+
+    itemsCreados.push({
+      id: itemResult.rows[0].id,
+      producto_id: item.producto_id,
+      nombre: producto.nombre,
+      unidad_medida: producto.unidad_medida,
+      cantidad: item.cantidad,
+      precio_unitario: precioUnitario,
+      descuento: item.descuento,
+      subtotal: redondearDosDecimales(importeItem),
+    });
+  }
+
+  return { items: itemsCreados, totalSinRedondear };
+}
+
 /**
  * Crea un pedido de forma transaccional: valida cooperativa, cliente y productos,
  * verifica y descuenta el stock con bloqueo de fila, e inserta cabecera e ítems.
@@ -171,55 +250,14 @@ export async function crearPedido(
 
     const productosPorId = await bloquearYValidarProductos(cliente, input);
 
-    for (const item of input.items) {
-      await cliente.query(
-        "UPDATE productos SET stock = stock - $1 WHERE id = $2",
-        [item.cantidad, item.producto_id],
-      );
-    }
-
-    const pedidoResult = await cliente.query<PedidoFila>(
-      `INSERT INTO pedidos ("cooperativaId", cliente_id, estado)
-       VALUES ($1, $2, 'pendiente')
-       RETURNING id, "cooperativaId", cliente_id, estado, creado_en`,
-      [input.cooperativaId, input.cliente_id],
+    await descontarStock(cliente, input.items);
+    const pedido = await insertarPedido(cliente, input);
+    const { items, totalSinRedondear } = await insertarItems(
+      cliente,
+      pedido.id,
+      input.items,
+      productosPorId,
     );
-
-    const pedido = pedidoResult.rows[0];
-    const itemsCreados: ItemPedidoCreado[] = [];
-    let totalSinRedondear = 0;
-
-    for (const item of input.items) {
-      const producto = productosPorId.get(item.producto_id)!;
-      const precioUnitario = Number(producto.precio);
-
-      const itemResult = await cliente.query<ItemInsertadoFila>(
-        `INSERT INTO items_pedido (pedido_id, producto_id, cantidad, precio_unitario, descuento)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING id`,
-        [
-          pedido.id,
-          item.producto_id,
-          item.cantidad,
-          precioUnitario,
-          item.descuento,
-        ],
-      );
-
-      const importeItem = precioUnitario * item.cantidad * (1 - item.descuento);
-      totalSinRedondear += importeItem;
-
-      itemsCreados.push({
-        id: itemResult.rows[0].id,
-        producto_id: item.producto_id,
-        nombre: producto.nombre,
-        unidad_medida: producto.unidad_medida,
-        cantidad: item.cantidad,
-        precio_unitario: precioUnitario,
-        descuento: item.descuento,
-        subtotal: redondearDosDecimales(importeItem),
-      });
-    }
 
     const creadoEnIso =
       pedido.creado_en instanceof Date
@@ -232,7 +270,7 @@ export async function crearPedido(
       cliente_id: pedido.cliente_id,
       estado: pedido.estado,
       creado_en: creadoEnIso,
-      items: itemsCreados,
+      items,
       total: redondearDosDecimales(totalSinRedondear),
     };
   });
