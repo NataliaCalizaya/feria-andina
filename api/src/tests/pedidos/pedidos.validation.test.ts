@@ -71,6 +71,41 @@ describe("validarCrearPedido", () => {
     }
   });
 
+  it("lanza 422 cuando se supera el máximo de ítems por pedido", () => {
+    const items = Array.from({ length: 51 }, (_, indice) => ({
+      producto_id: indice + 1,
+      cantidad: 1,
+    }));
+
+    try {
+      validarCrearPedido({ cooperativaId: 1, cliente_id: 4, items });
+      expect.unreachable("Debía lanzar AppError");
+    } catch (error) {
+      expect(error).toBeInstanceOf(AppError);
+      const appError = error as AppError;
+      expect(appError.statusCode).toBe(422);
+      expect(appError.codigo).toBe("VALIDACION_FALLIDA");
+      expect(appError.detalles).toEqual([
+        { campo: "items", mensaje: "Máximo 50 ítems por pedido." },
+      ]);
+    }
+  });
+
+  it("acepta exactamente el máximo de ítems por pedido", () => {
+    const items = Array.from({ length: 50 }, (_, indice) => ({
+      producto_id: indice + 1,
+      cantidad: 1,
+    }));
+
+    const resultado = validarCrearPedido({
+      cooperativaId: 1,
+      cliente_id: 4,
+      items,
+    });
+
+    expect(resultado.items).toHaveLength(50);
+  });
+
   it("lanza 422 cuando se repiten productos en el mismo pedido", () => {
     try {
       validarCrearPedido({

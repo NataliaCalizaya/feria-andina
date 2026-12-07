@@ -5,6 +5,9 @@ import type {
   ItemPedidoInput,
 } from "../types/pedidos.types";
 
+/** Cantidad máxima de ítems aceptada en un pedido para acotar el trabajo de la transacción. */
+export const MAX_ITEMS_POR_PEDIDO = 50;
+
 function esObjetoPlano(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
@@ -71,6 +74,20 @@ export function validarCrearPedido(body: unknown): CrearPedidoInput {
       "VALIDACION_FALLIDA",
       "El pedido debe incluir al menos un ítem.",
       [{ campo: "items", mensaje: "No puede estar vacío." }],
+    );
+  }
+
+  if (itemsCrudos.length > MAX_ITEMS_POR_PEDIDO) {
+    throw new AppError(
+      422,
+      "VALIDACION_FALLIDA",
+      "El pedido supera la cantidad máxima de ítems permitida.",
+      [
+        {
+          campo: "items",
+          mensaje: `Máximo ${MAX_ITEMS_POR_PEDIDO} ítems por pedido.`,
+        },
+      ],
     );
   }
 

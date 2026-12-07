@@ -88,6 +88,15 @@ describe("POST /pedidos (integración con Supertest y base de prueba)", () => {
     expect(stockDe(10)).toBe(0);
   });
 
+  it("no expone la cabecera X-Powered-By", async () => {
+    const respuesta = await request(app)
+      .get("/productos")
+      .query({ cooperativaId: "1" });
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers["x-powered-by"]).toBeUndefined();
+  });
+
   it("devuelve 400 cuando el cuerpo es inválido", async () => {
     const respuesta = await request(app)
       .post("/pedidos")
