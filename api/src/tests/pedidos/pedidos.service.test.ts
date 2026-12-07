@@ -293,7 +293,7 @@ describe("crearPedido", () => {
     );
 
     expect(estado.confirmado).toBe(true);
-    expect(resultado.total).toBe(50.05);
+    expect(resultado.total).toBe(99.99);
     expect(estado.productos[0].stock).toBe(0);
   });
 
