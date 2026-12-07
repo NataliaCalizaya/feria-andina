@@ -49,11 +49,22 @@ Sin `DATABASE_URL` y sin `USE_SQLITE=true`, las consultas intentan conectarse a 
 
 | Comando | Descripción |
 | :--- | :--- |
+| `npm run start:dev` | Levanta la API con recarga automática (`tsx watch`). Requiere `USE_SQLITE=true` o `DATABASE_URL`. |
 | `npm test` | Ejecuta toda la suite de tests con Vitest. |
 | `npm run lint` | Ejecuta ESLint y la verificación de tipos (`tsc --noEmit`). |
+| `npm run check` | Encadena lint + tests (usado en CI y como verificación previa a un commit). |
 | `npx vitest run --coverage` | Ejecuta los tests con reporte de cobertura (proveedor `@vitest/coverage-v8`). |
 
-> **Nota:** todavía no hay script de arranque del servidor HTTP (`dev`/`start`). El módulo `api/src/app.ts` exporta la aplicación Express y los endpoints se ejercitan a través de la suite de integración con Supertest (`api/src/tests/**/*.routes.test.ts` e `api/src/tests/pedidos/pedidos.integration.test.ts`).
+El servidor escucha en `http://localhost:3000` por defecto; el puerto se puede
+cambiar con la variable `PORT`.
+
+```bash
+# Bash: API con SQLite local
+USE_SQLITE=true npm run start:dev
+
+# PowerShell
+$env:USE_SQLITE="true"; npm run start:dev
+```
 
 ## Estructura del proyecto
 
@@ -63,6 +74,7 @@ feria-andina/
 │   ├── data/                     # Base SQLite local (generada, con semilla)
 │   └── src/
 │       ├── app.ts                # Aplicación Express (rutas + manejador de errores)
+│       ├── server.ts             # Arranque HTTP (npm run start:dev)
 │       ├── config/
 │       │   ├── db.ts             # Pool PostgreSQL y transacciones (PostgreSQL/SQLite)
 │       │   └── sqlite.ts         # Adaptador node:sqlite (traduce $n a ? y FOR UPDATE)
@@ -167,6 +179,7 @@ Crear la base, definir `DATABASE_URL` y ejecutar las consultas de `api/src/db/sc
 ```bash
 npm test        # suite completa
 npm run lint    # estilo + tipos
+npm run check   # lint + tests (igual que CI)
 ```
 
 La suite cubre:
@@ -182,3 +195,6 @@ La suite cubre:
 - `docs/modelo-datos-mvp.md`: modelo de datos.
 - `docs/contrato-rest-pedidos.md` y `docs/contrato-rest-productos.md`: contratos REST.
 - `docs/bitacora-m2.md`, `docs/bitacora-m3.md`, `docs/bitacora-m4.md`: bitácoras de los módulos.
+- `CHANGELOG.md`: historial de cambios (Keep a Changelog + SemVer).
+- `.github/workflows/ci.yml`: pipeline de CI para pull requests hacia `main`.
+- `.agents/skills/describir-pr/`: skill para redactar descripciones de PR.

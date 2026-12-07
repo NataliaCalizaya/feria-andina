@@ -1,11 +1,13 @@
 {
   "name": "feria-andina",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Aplicación Feria Andina",
   "scripts": {
+    "start:dev": "tsx watch api/src/server.ts",
     "lint": "eslint . && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check": "npm run lint && npm test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -20,6 +22,7 @@
     "eslint": "^10.16.0",
     "jsdom": "^29.1.1",
     "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
